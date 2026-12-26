@@ -1,0 +1,38 @@
+#!/bin/bash
+set -eux
+
+apt-get update
+apt-get install -y nodejs npm
+
+mkdir -p /opt/task08/express-app
+
+cat > /opt/task08/express-app/app.js <<'NODE'
+${express_app}
+NODE
+
+cat > /opt/task08/express-app/package.json <<'PACKAGE'
+${express_package}
+PACKAGE
+
+cd /opt/task08/express-app
+npm install --omit=dev
+
+cat > /etc/systemd/system/task08-express.service <<'SERVICE'
+[Unit]
+Description=Task08 Express Frontend
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/task08/express-app
+Environment=PORT=3000
+Environment=BACKEND_URL=http://${flask_private_ip}:5000/api
+ExecStart=/usr/bin/npm start
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
+SERVICE
+
+systemctl daemon-reload
+systemctl enable --now task08-express
